@@ -2,6 +2,7 @@ const webhookInput = document.getElementById("webhook");
 const showWebhook = document.getElementById("showWebhook");
 
 const saveImages = document.getElementById("saveImages");
+const sendDiscord = document.getElementById("sendDiscord");
 const sendSource = document.getElementById("sendSource");
 
 const saveButton = document.getElementById("saveButton");
@@ -129,11 +130,13 @@ async function loadSettings() {
   const settings = await chrome.storage.local.get({
     webhook: "",
     saveImages: true,
+    sendDiscord: true,
     sendSource: true
   });
 
   webhookInput.value = settings.webhook;
   saveImages.checked = settings.saveImages;
+  sendDiscord.checked = settings.sendDiscord;
   sendSource.checked = settings.sendSource;
 
   await checkDirectory();
@@ -142,12 +145,18 @@ async function loadSettings() {
 settingsForm.addEventListener("submit", async event => {
   event.preventDefault();
   if (saveButton.disabled) return;
+  if (!saveImages.checked && !sendDiscord.checked) {
+    saveStatus.dataset.error = "true";
+    saveStatus.textContent = "Выбери отправку в Discord или сохранение на компьютер";
+    return;
+  }
   saveButton.disabled = true;
   saveStatus.textContent = "";
   try {
     await chrome.storage.local.set({
       webhook: webhookInput.value.trim(),
       saveImages: saveImages.checked,
+      sendDiscord: sendDiscord.checked,
       sendSource: sendSource.checked
     });
 

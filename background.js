@@ -34,6 +34,7 @@ async function handleMessage(message) {
         ...(await chrome.storage.local.get({
           webhook: "",
           saveImages: true,
+          sendDiscord: true,
           sendSource: true
         }))
       };
@@ -102,14 +103,20 @@ async function addToQueue(message) {
       };
     }
 
+    const { saveImages, sendDiscord } = await chrome.storage.local.get({
+      saveImages: true,
+      sendDiscord: true
+    });
     const item = {
       id: crypto.randomUUID(),
       pinId: pinId || null,
       imageUrl,
       sourceUrl,
       status: "waiting",
-      downloadStatus: "waiting",
-      discordStatus: "waiting",
+      saveImages,
+      sendDiscord,
+      downloadStatus: saveImages ? "waiting" : "skipped",
+      discordStatus: sendDiscord ? "waiting" : "skipped",
       addedAt: Date.now()
     };
 

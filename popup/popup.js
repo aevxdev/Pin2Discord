@@ -64,10 +64,12 @@ function renderQueue(queue) {
   imageGrid.replaceChildren(...cards);
 }
 
-function renderDestinations(webhook, saveImages) {
+function renderDestinations({ webhook, saveImages, sendDiscord }) {
   const hasWebhook = Boolean(webhook?.trim());
-  discordStatus.textContent = hasWebhook ? "Вебхук настроен" : "Вебхук не задан";
-  discordStatus.dataset.enabled = hasWebhook;
+  discordStatus.textContent = sendDiscord
+    ? (hasWebhook ? "Вебхук настроен" : "Вебхук не задан")
+    : "Отправка выключена";
+  discordStatus.dataset.enabled = sendDiscord && hasWebhook;
   downloadStatus.textContent = saveImages ? "Сохранение включено" : "Сохранение выключено";
   downloadStatus.dataset.enabled = saveImages;
 }
@@ -93,13 +95,14 @@ async function updateQueue(imageId) {
 
 async function loadPopup() {
   try {
-    const { queue, webhook, saveImages } = await chrome.storage.local.get({
+    const { queue, ...settings } = await chrome.storage.local.get({
       queue: [],
       webhook: "",
-      saveImages: true
+      saveImages: true,
+      sendDiscord: true
     });
     renderQueue(queue);
-    renderDestinations(webhook, saveImages);
+    renderDestinations(settings);
   } catch {
     showQueueError("Не удалось загрузить очередь");
     discordStatus.textContent = "Настройки недоступны";
@@ -113,15 +116,15 @@ settingsButton.addEventListener("click", () => chrome.runtime.openOptionsPage())
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.queue) renderQueue(changes.queue.newValue ?? []);
-  if (changes.webhook || changes.saveImages) {
+  if (changes.webhook || changes.saveImages || changes.sendDiscord) {
     loadDestinations();
   }
 });
 
 async function loadDestinations() {
   try {
-    const { webhook, saveImages } = await chrome.storage.local.get({ webhook: "", saveImages: true });
-    renderDestinations(webhook, saveImages);
+    const settings = await chrome.storage.local.get({ webhook: "", saveImages: true, sendDiscord: true });
+    renderDestinations(settings);
   } catch {
     discordStatus.textContent = "Настройки недоступны";
     downloadStatus.textContent = "Настройки недоступны";

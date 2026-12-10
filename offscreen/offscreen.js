@@ -171,7 +171,11 @@ async function sendToDiscord(image, settings) {
 async function processImage(image, settings) {
   const tasks = [];
 
-  if (settings.saveImages) {
+  const downloadFinished = ["done", "skipped"].includes(image.downloadStatus);
+  const discordFinished = ["done", "skipped"].includes(image.discordStatus);
+  const saveLocally = image.saveImages ?? settings.saveImages;
+
+  if (!downloadFinished && saveLocally) {
     tasks.push(
       saveImage(image)
         .then(filename => {
@@ -190,7 +194,7 @@ async function processImage(image, settings) {
           });
         })
     );
-  } else {
+  } else if (!downloadFinished) {
     tasks.push(
       updateItem(image.id, {
         downloadStatus: "skipped",
@@ -199,23 +203,26 @@ async function processImage(image, settings) {
     );
   }
 
-  tasks.push(
-    sendToDiscord(image, settings)
-      .then(() => {
-        return updateItem(image.id, {
-          discordStatus: "done",
-          discordError: null
-        });
-      })
-      .catch(async error => {
-        console.error("Ошибка Discord:", error);
-
-        await updateItem(image.id, {
-          discordStatus: "error",
-          discordError: error.message
-        });
-      })
-  );
+  if (!discordFinished) {
+    if (image.sendDiscord ?? settings.sendDiscord) {
+      tasks.push(
+        sendToDiscord(image, settings)
+          .then(() => updateItem(image.id, {
+            discordStatus: "done",
+            discordError: null
+          }))
+          .catch(async error => {
+            console.error("Ошибка Discord:", error);
+            await updateItem(image.id, {
+              discordStatus: "error",
+              discordError: error.message
+            });
+          })
+      );
+    } else {
+      tasks.push(updateItem(image.id, { discordStatus: "skipped", discordError: null }));
+    }
+  }
 
   await Promise.all(tasks);
 }
@@ -241,7 +248,7 @@ async function processQueue() {
           "skipped"
         ].includes(image.downloadStatus);
 
-        const discordFinished = image.discordStatus === "done";
+        const discordFinished = ["done", "skipped"].includes(image.discordStatus);
 
         if (downloadFinished && discordFinished) {
           continue;
