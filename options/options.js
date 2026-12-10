@@ -6,6 +6,7 @@ const sendSource = document.getElementById("sendSource");
 
 const saveButton = document.getElementById("saveButton");
 const saveStatus = document.getElementById("saveStatus");
+const settingsForm = document.getElementById("settingsForm");
 
 const chooseFolderButton = document.getElementById("chooseFolder");
 const folderName = document.getElementById("folderName");
@@ -138,7 +139,11 @@ async function loadSettings() {
   await checkDirectory();
 }
 
-saveButton.addEventListener("click", async () => {
+settingsForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (saveButton.disabled) return;
+  saveButton.disabled = true;
+  saveStatus.textContent = "";
   try {
     await chrome.storage.local.set({
       webhook: webhookInput.value.trim(),
@@ -146,16 +151,26 @@ saveButton.addEventListener("click", async () => {
       sendSource: sendSource.checked
     });
 
-    saveStatus.textContent = "Настройки сохранены!";
+    saveStatus.dataset.error = "false";
+    saveStatus.textContent = "Настройки сохранены";
 
   } catch (error) {
     console.error(error);
+    saveStatus.dataset.error = "true";
     saveStatus.textContent = "Ошибка сохранения настроек";
+  } finally {
+    saveButton.disabled = false;
   }
-
-  setTimeout(() => {
-    saveStatus.textContent = "";
-  }, 2500);
 });
 
-loadSettings();
+settingsForm.addEventListener("input", () => {
+  saveStatus.textContent = "";
+});
+
+loadSettings().then(() => {
+  saveButton.disabled = false;
+}).catch(error => {
+  console.error(error);
+  saveStatus.dataset.error = "true";
+  saveStatus.textContent = "Не удалось загрузить настройки";
+});

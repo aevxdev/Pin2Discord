@@ -1,58 +1,35 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pin2Discord</title>
+  <link rel="stylesheet" href="../ui.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <main class="app">
-
     <header class="header">
-      <div class="brand">
-        <div class="brand-icon">P</div>
-        <span>Pin2Discord</span>
-      </div>
-
-      <button class="settings-button" id="settingsButton" title="Настройки">
-        ⚙
-      </button>
+      <h1 class="brand"><span class="brand-mark" aria-hidden="true">↗</span>Pin2Discord</h1>
+      <button class="button" type="button" id="settingsButton">Настройки</button>
     </header>
-
-    <section class="queue-section">
-      <div class="section-heading">
-        <h2>Очередь</h2>
-        <span id="queueCount">0 изображений</span>
+    <section class="queue" aria-labelledby="queueTitle">
+      <div class="queue-heading">
+        <h2 id="queueTitle">Очередь пинов <span id="queueCount"></span></h2>
+        <button class="text-button" type="button" id="clearButton" disabled>Очистить</button>
       </div>
-
-      <div class="empty-state" id="emptyState">
-        <div class="empty-icon">▧</div>
-        <h3>Пока пусто</h3>
-        <p>Добавляй изображения с Pinterest</p>
+      <div class="empty-state" id="emptyState" hidden>
+        <p>Пинов пока нет</p>
+        <span>Нажми «+ Pin2Discord» на изображении в Pinterest</span>
       </div>
-
-      <div class="image-grid" id="imageGrid"></div>
+      <ul class="queue-list" id="imageGrid" aria-label="Добавленные пины" hidden></ul>
+      <p class="queue-error" id="queueError" role="status" hidden></p>
     </section>
-
-    <section class="actions">
-      <button class="send-button" id="sendButton" disabled>
-        Отправить всё
-      </button>
-
-      <button class="clear-button" id="clearButton">
-        Очистить очередь
-      </button>
-    </section>
-
-    <footer class="footer">
-      <span id="downloadStatus">Загрузка готова</span>
-      <span id="discordStatus">Discord не подключён</span>
+    <footer class="destinations" aria-label="Настроенные действия">
+      <div class="destination"><span>Discord</span><span id="discordStatus">Загрузка настроек…</span></div>
+      <div class="destination"><span>На компьютер</span><span id="downloadStatus">Загрузка настроек…</span></div>
     </footer>
-
   </main>
-
   <script src="popup.js"></script>
 </body>
 </html>

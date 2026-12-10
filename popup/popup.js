@@ -1,84 +1,131 @@
-
 const queueCount = document.getElementById("queueCount");
 const emptyState = document.getElementById("emptyState");
 const imageGrid = document.getElementById("imageGrid");
-
-const sendButton = document.getElementById("sendButton");
+const queueError = document.getElementById("queueError");
+const discordStatus = document.getElementById("discordStatus");
+const downloadStatus = document.getElementById("downloadStatus");
 const clearButton = document.getElementById("clearButton");
 const settingsButton = document.getElementById("settingsButton");
 
-let images = [];
+const discordLabels = {
+  waiting: "Discord · в очереди",
+  done: "Discord · отправлено",
+  error: "Discord · ошибка отправки",
+  skipped: "Discord · пропущено"
+};
 
-async function loadQueue() {
-  const result = await chrome.storage.local.get({
-    queue: []
-  });
+const downloadLabels = {
+  waiting: "Файл · в очереди",
+  done: "Файл · сохранён",
+  error: "Файл · ошибка сохранения",
+  skipped: "Файл · сохранение пропущено"
+};
 
-  images = result.queue;
-
-  renderQueue();
+function makeStatus(state, labels) {
+  const status = document.createElement("span");
+  status.className = "image-status";
+  status.dataset.state = state;
+  status.textContent = labels[state] ?? labels.waiting;
+  return status;
 }
 
-function renderQueue() {
-  const count = images.length;
-
-  queueCount.textContent = `${count} изображений`;
-
-  emptyState.style.display = count === 0 ? "flex" : "none";
-
-  sendButton.disabled = count === 0;
-
-  imageGrid.innerHTML = "";
-
-  images.forEach((image) => {
-    const card = document.createElement("div");
+function renderQueue(queue) {
+  queueCount.textContent = queue.length;
+  emptyState.hidden = queue.length > 0;
+  imageGrid.hidden = queue.length === 0;
+  clearButton.disabled = queue.length === 0;
+  const cards = queue.map((image, index) => {
+    const card = document.createElement("li");
     card.className = "image-card";
 
-    const img = document.createElement("img");
-    img.src = image.imageUrl;
+    const thumbnail = document.createElement("img");
+    thumbnail.src = image.imageUrl;
+    thumbnail.alt = "";
+    thumbnail.loading = "lazy";
 
-    img.alt = "Pinterest image";
+    const details = document.createElement("div");
+    details.className = "image-details";
+    details.append(
+      makeStatus(image.discordStatus ?? "waiting", discordLabels),
+      makeStatus(image.downloadStatus ?? "waiting", downloadLabels)
+    );
 
     const removeButton = document.createElement("button");
-
-    removeButton.className = "remove-image";
+    removeButton.className = "button remove-image";
+    removeButton.type = "button";
     removeButton.textContent = "×";
+    removeButton.title = "Удалить из очереди";
+    removeButton.setAttribute("aria-label", `Удалить пин ${index + 1} из очереди`);
+    removeButton.addEventListener("click", () => updateQueue(image.id));
 
-    removeButton.addEventListener("click", async () => {
-      const queue = images.filter(
-        item => item.id !== image.id
-      );
-
-      await chrome.storage.local.set({ queue });
-
-      await loadQueue();
-    });
-
-    card.append(img, removeButton);
-    imageGrid.appendChild(card);
+    card.append(thumbnail, details, removeButton);
+    return card;
   });
+  imageGrid.replaceChildren(...cards);
 }
 
-clearButton.addEventListener("click", async () => {
-  await chrome.storage.local.set({
-    queue: []
-  });
+function renderDestinations(webhook, saveImages) {
+  const hasWebhook = Boolean(webhook?.trim());
+  discordStatus.textContent = hasWebhook ? "Вебхук настроен" : "Вебхук не задан";
+  discordStatus.dataset.enabled = hasWebhook;
+  downloadStatus.textContent = saveImages ? "Сохранение включено" : "Сохранение выключено";
+  downloadStatus.dataset.enabled = saveImages;
+}
 
-  await loadQueue();
-});
+function showQueueError(message) {
+  queueError.textContent = message;
+  queueError.hidden = !message;
+}
 
-settingsButton.addEventListener("click", () => {
-  chrome.runtime.openOptionsPage();
-});
+async function updateQueue(imageId) {
+  try {
+    showQueueError("");
+    if (imageId === undefined) {
+      await chrome.storage.local.set({ queue: [] });
+      return;
+    }
+    const { queue } = await chrome.storage.local.get({ queue: [] });
+    await chrome.storage.local.set({ queue: queue.filter(image => image.id !== imageId) });
+  } catch {
+    showQueueError("Не удалось обновить очередь");
+  }
+}
 
-sendButton.addEventListener("click", () => {
-  alert("Отправку подключим следующим этапом!");
-});
+async function loadPopup() {
+  try {
+    const { queue, webhook, saveImages } = await chrome.storage.local.get({
+      queue: [],
+      webhook: "",
+      saveImages: true
+    });
+    renderQueue(queue);
+    renderDestinations(webhook, saveImages);
+  } catch {
+    showQueueError("Не удалось загрузить очередь");
+    discordStatus.textContent = "Настройки недоступны";
+    downloadStatus.textContent = "Настройки недоступны";
+  }
+}
+
+clearButton.addEventListener("click", () => updateQueue());
+settingsButton.addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.queue) {
-    loadQueue();
+  if (area !== "local") return;
+  if (changes.queue) renderQueue(changes.queue.newValue ?? []);
+  if (changes.webhook || changes.saveImages) {
+    loadDestinations();
   }
 });
 
-loadQueue();
+async function loadDestinations() {
+  try {
+    const { webhook, saveImages } = await chrome.storage.local.get({ webhook: "", saveImages: true });
+    renderDestinations(webhook, saveImages);
+  } catch {
+    discordStatus.textContent = "Настройки недоступны";
+    downloadStatus.textContent = "Настройки недоступны";
+  }
+}
+
+loadPopup();

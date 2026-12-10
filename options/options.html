@@ -3,93 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pin2Discord — Настройки</title>
+  <title>Настройки · Pin2Discord</title>
+  <link rel="stylesheet" href="../ui.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main class="container">
-
     <header class="header">
-      <div>
-        <h1>Pin2Discord</h1>
-        <p>Настройки расширения</p>
-      </div>
-
-      <div class="brand-icon">P</div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">↗</span>Pin2Discord</div>
+      <h1>Настройки</h1>
     </header>
-
-    <section class="settings-card">
-      <h2>Discord Integration</h2>
-
-      <p class="description">
-        Подключи Discord Webhook для отправки изображений.
-      </p>
-
-      <label for="webhook">Webhook URL</label>
-
-      <input
-        type="password"
-        id="webhook"
-        placeholder="https://discord.com/api/webhooks/..."
-      >
-
-      <label class="checkbox-row">
-        <input type="checkbox" id="showWebhook">
-        Показать Webhook URL
-      </label>
-    </section>
-
-    <section class="settings-card">
-      <h2>Сохранение изображений</h2>
-
-      <p class="description">
-        Выбери папку, в которую Pin2Discord будет сохранять изображения.
-      </p>
-
-      <div class="folder-picker">
-        <div class="folder-info">
-          <span class="folder-icon">📁</span>
-
-          <div>
-            <strong id="folderName">Папка не выбрана</strong>
-            <p id="folderStatus">Выбери папку на компьютере</p>
+    <form id="settingsForm">
+      <section class="settings-section" aria-labelledby="discordTitle">
+        <div class="section-label">
+          <h2 id="discordTitle">Discord</h2>
+          <p>Автоматическая отправка пинов в канал</p>
+        </div>
+        <div class="settings-panel">
+          <label for="webhook">URL вебхука</label>
+          <input type="password" id="webhook" placeholder="https://discord.com/api/webhooks/…"
+            autocomplete="off" spellcheck="false">
+          <label class="checkbox-row"><input type="checkbox" id="showWebhook">Показать URL</label>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="downloadTitle">
+        <div class="section-label">
+          <h2 id="downloadTitle">На компьютер</h2>
+          <p>Сохранение копий изображений</p>
+        </div>
+        <div class="settings-panel">
+          <label class="checkbox-row"><input type="checkbox" id="saveImages" checked>Сохранять изображения</label>
+          <div class="folder-picker">
+            <div class="folder-info">
+              <strong id="folderName">Папка не выбрана</strong>
+              <p id="folderStatus" role="status"></p>
+            </div>
+            <button type="button" class="button" id="chooseFolder">Выбрать папку</button>
           </div>
         </div>
-
-        <button type="button" id="chooseFolder">
-          Выбрать папку
-        </button>
+      </section>
+      <section class="settings-section" aria-labelledby="sourceTitle">
+        <div class="section-label"><h2 id="sourceTitle">Источник</h2></div>
+        <div class="settings-panel">
+          <label class="checkbox-row"><input type="checkbox" id="sendSource">Добавлять ссылку на оригинальный пин</label>
+        </div>
+      </section>
+      <div class="actions">
+        <button class="button primary" id="saveButton" type="submit" disabled>Сохранить настройки</button>
+        <p id="saveStatus" role="status"></p>
       </div>
-
-      <label class="checkbox-row">
-        <input type="checkbox" id="saveImages" checked>
-        Сохранять изображения на компьютер
-      </label>
-    </section>
-
-    <section class="settings-card">
-      <h2>Дополнительно</h2>
-
-      <label class="checkbox-row">
-        <input type="checkbox" id="sendSource">
-        Добавлять ссылку на оригинальный пин
-      </label>
-    </section>
-
-    <div class="actions">
-      <button id="saveButton">
-        Сохранить настройки
-      </button>
-
-      <span id="saveStatus"></span>
-    </div>
-
-    <footer>
-      Pin2Discord · Version 1.1.0
-    </footer>
-
+    </form>
   </main>
-
   <script src="options.js"></script>
 </body>
 </html>
